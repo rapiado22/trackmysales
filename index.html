@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TindaTracker</title>
+<style>
+:root {
+  --green:#1D9E75;--green-dark:#0F6E56;--green-light:#E1F5EE;
+  --red:#A32D2D;--red-light:#FCEBEB;
+  --text:#1a1a1a;--text2:#6b7280;
+  --bg:#f3f4f6;--bg2:#ffffff;
+  --border:#e5e7eb;--border2:#d1d5db;
+  --radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{--text:#f3f4f6;--text2:#9ca3af;--bg:#111827;--bg2:#1f2937;--border:#374151;--border2:#4b5563}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+input,select,button{font-family:inherit;border-radius:var(--radius)}
+input,select{padding:9px 12px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);width:100%;outline:none;font-size:14px}
+input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(29,158,117,0.12)}
+
+/* AUTH */
+#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.5rem;background:linear-gradient(135deg,#0a5940 0%,#1D9E75 60%,#34c99b 100%)}
+.auth-card{background:var(--bg2);border-radius:20px;padding:2rem;width:100%;max-width:380px;box-shadow:0 24px 60px rgba(0,0,0,0.25)}
+.auth-logo{width:52px;height:52px;border-radius:14px;background:var(--green);display:flex;align-items:center;justify-content:center;margin-bottom:1.25rem}
+.auth-title{font-size:22px;font-weight:700;color:var(--text);margin-bottom:4px}
+.auth-sub{font-size:13px;color:var(--text2);margin-bottom:1.5rem}
+.auth-tabs{display:flex;background:var(--bg);border-radius:var(--radius);padding:3px;margin-bottom:1.25rem;gap:3px}
+.auth-tab{flex:1;padding:7px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;border-radius:6px;color:var(--text2);transition:all 0.15s}
+.auth-tab.active{background:var(--bg2);color:var(--green);box-shadow:0 1px 4px rgba(0,0,0,0.1)}
+.auth-fg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.auth-fg label{font-size:12px;font-weight:500;color:var(--text2)}
+.btn-auth{width:100%;padding:11px;background:var(--green);color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;transition:background 0.15s;letter-spacing:.2px}
+.btn-auth:hover{background:var(--green-dark)}
+.auth-err{background:#FEECEC;border-radius:var(--radius);padding:9px 12px;font-size:13px;color:#9B2020;margin-bottom:10px;display:none}
+.auth-form{display:none}.auth-form.active{display:block}
+.users-hint{font-size:12px;color:var(--text2);margin-top:12px;text-align:center;padding-top:12px;border-top:1px solid var(--border)}
+
+/* APP */
+#app-screen{display:none;min-height:100vh}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0.7rem 1rem;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:50}
+.topbar-logo{width:32px;height:32px;border-radius:8px;background:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.topbar-title{font-size:16px;font-weight:600;color:var(--text);flex:1}
+.topbar-user{font-size:12px;color:var(--text2);background:var(--bg);padding:4px 10px;border-radius:99px;font-weight:500;white-space:nowrap}
+.btn-signout{background:none;border:1px solid var(--border2);border-radius:var(--radius);padding:5px 10px;font-size:12px;cursor:pointer;color:var(--text2);white-space:nowrap}
+.btn-signout:hover{background:var(--red-light);color:var(--red);border-color:var(--red)}
+.app-body{max-width:700px;margin:0 auto;padding:1rem}
+.tabs{display:flex;gap:2px;margin-bottom:1.25rem;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.tab{padding:8px 12px;font-size:13px;cursor:pointer;border:none;background:none;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.tab.active{color:var(--green);border-bottom-color:var(--green);font-weight:500}
+.tab:hover:not(.active){color:var(--text)}
+.section{display:none}.section.active{display:block}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:1.25rem}
+.metric{background:var(--bg2);border-radius:var(--radius);padding:12px 14px;border:1px solid var(--border)}
+.metric-label{font-size:11px;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.metric-value{font-size:20px;font-weight:600;color:var(--text)}
+.green{color:#0F6E56!important}.red{color:var(--red)!important}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.card-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-row-3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:10px}
+@media(max-width:480px){.form-row-3{grid-template-columns:1fr 1fr}.form-row-3 .fg:first-child{grid-column:1/-1}}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:12px;color:var(--text2)}
+.btn-green{background:var(--green);color:#fff;border:none;border-radius:var(--radius);padding:8px 16px;font-size:14px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.btn-green:hover{background:var(--green-dark)}
+.btn-outline{background:none;border:1px solid var(--border2);border-radius:var(--radius);padding:7px 13px;font-size:13px;cursor:pointer;color:var(--text2);display:inline-flex;align-items:center;gap:6px}
+.btn-outline:hover{background:var(--bg)}
+.btn-edit{background:#E6F1FB;border:none;border-radius:var(--radius);padding:6px 10px;font-size:13px;cursor:pointer;color:#185FA5}
+.btn-edit:hover{background:#B5D4F4}
+.btn-del{background:var(--red-light);border:none;border-radius:var(--radius);padding:6px 10px;font-size:13px;cursor:pointer;color:var(--red)}
+.btn-del:hover{background:#F7C1C1}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:500}
+.b-low{background:#FAECE7;color:#993C1D}.b-ok{background:#E1F5EE;color:#0F6E56}
+.b-out{background:var(--red-light);color:var(--red)}.b-sale{background:#E1F5EE;color:#085041}.b-exp{background:#FAECE7;color:#712B13}
+.alert-box{background:#FAECE7;border-radius:var(--radius);padding:10px 14px;font-size:13px;color:#712B13;display:flex;align-items:flex-start;gap:8px;margin-bottom:1rem}
+.chart-wrap{display:flex;align-items:flex-end;gap:5px;height:110px;margin:1rem 0 0.5rem}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end}
+.bar{width:100%;border-radius:3px 3px 0 0;min-height:2px}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--text2);margin-top:4px}
+.dot{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:middle}
+.empty{text-align:center;padding:2rem;color:var(--text2);font-size:13px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:100;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;width:100%;max-width:440px}
+.modal-title{font-size:15px;font-weight:500;margin-bottom:14px;color:var(--text)}
+.act{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+.search-row{display:flex;gap:8px;margin-bottom:12px}
+.search-row input{flex:1}
+.history-item{border-bottom:1px solid var(--border);padding:10px 0;display:flex;align-items:flex-start;gap:10px}
+.history-item:last-child{border-bottom:none}
+.history-main{flex:1;min-width:0}
+.history-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+.history-sub{font-size:12px;color:var(--text2)}
+.history-amount{font-size:15px;font-weight:500;white-space:nowrap}
+.history-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:1.25rem}
+.prod-btn{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;cursor:pointer;text-align:left;position:relative;transition:border-color 0.15s;width:100%}
+.prod-btn:hover:not(:disabled){border-color:var(--green)}
+.prod-btn.selected{border:2px solid var(--green);background:var(--green-light)}
+.prod-btn:disabled{opacity:0.45;cursor:not-allowed}
+.prod-btn-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px;line-height:1.3}
+.prod-btn-price{font-size:15px;font-weight:600;color:var(--green)}
+.prod-btn-stock{font-size:11px;color:var(--text2);margin-top:2px}
+.qty-badge{position:absolute;top:8px;right:8px;background:var(--green);color:#fff;border-radius:99px;font-size:12px;font-weight:500;padding:1px 7px;min-width:22px;text-align:center}
+.cart{background:var(--bg);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;border:1px solid var(--border)}
+.cart-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:10px}
+.cart-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.cart-item:last-child{border-bottom:none}
+.cart-name{flex:1;font-size:13px;color:var(--text)}
+.qty-ctrl{display:flex;align-items:center;gap:6px}
+.qty-btn{width:28px;height:28px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.qty-btn:hover{background:var(--bg)}
+.qty-num{font-size:14px;font-weight:500;min-width:22px;text-align:center}
+.cart-subtotal{font-size:13px;font-weight:500;color:#0F6E56;min-width:60px;text-align:right}
+.cart-remove{color:var(--red);background:none;border:none;cursor:pointer;font-size:18px;padding:2px 4px}
+.cart-total-row{display:flex;align-items:center;justify-content:space-between;padding-top:10px;margin-top:4px;border-top:1px solid var(--border2)}
+.cart-total-label{font-size:14px;color:var(--text2)}
+.cart-total-amount{font-size:22px;font-weight:600;color:#0F6E56}
+.sell-row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.sell-row input{flex:1;min-width:140px}
+.cat-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cat-pill{padding:4px 12px;border-radius:99px;font-size:12px;cursor:pointer;border:1px solid var(--border2);background:none;color:var(--text2)}
+.cat-pill.active{background:var(--green);color:#fff;border-color:var(--green)}
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    </div>
+    <div class="auth-title">TindaTracker</div>
+    <div class="auth-sub">Sari-sari store sales &amp; inventory</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="showAuthTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="showAuthTab('register')">Register</button>
+    </div>
+    <div id="auth-err" class="auth-err"></div>
+    <!-- LOGIN -->
+    <div id="form-login" class="auth-form active">
+      <div class="auth-fg"><label>Username</label><input type="text" id="login-user" placeholder="Your username" autocomplete="username"></div>
+      <div class="auth-fg"><label>Password</label><input type="password" id="login-pass" placeholder="Your password" autocomplete="current-password"></div>
+      <button class="btn-auth" onclick="doLogin()">Sign In →</button>
+      <div class="users-hint" id="users-hint"></div>
+    </div>
+    <!-- REGISTER -->
+    <div id="form-register" class="auth-form">
+      <div class="auth-fg"><label>Full Name</label><input type="text" id="reg-name" placeholder="e.g. Maria Santos"></div>
+      <div class="auth-fg"><label>Username</label><input type="text" id="reg-user" placeholder="Choose a username (min 3 chars)"></div>
+      <div class="auth-fg"><label>Password</label><input type="password" id="reg-pass" placeholder="Create a password (min 4 chars)"></div>
+      <div class="auth-fg"><label>Confirm Password</label><input type="password" id="reg-pass2" placeholder="Re-enter password"></div>
+      <button class="btn-auth" onclick="doRegister()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    </div>
+    <div class="topbar-title">TindaTracker</div>
+    <div class="topbar-user" id="topbar-user"></div>
+    <button class="btn-outline" onclick="exportData()" style="font-size:12px;padding:5px 10px">↓ Export</button>
+    <button class="btn-signout" onclick="doSignOut()">Sign out</button>
+  </div>
+  <div class="app-body">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('sell')">🛒 Sell</button>
+      <button class="tab" onclick="switchTab('dashboard')">📊 Dashboard</button>
+      <button class="tab" onclick="switchTab('sales')">🧾 Sales</button>
+      <button class="tab" onclick="switchTab('products')">📦 Products</button>
+      <button class="tab" onclick="switchTab('expenses')">💳 Expenses</button>
+    </div>
+
+    <!-- SELL -->
+    <div id="tab-sell" class="section active">
+      <div class="card">
+        <div class="card-title">⚡ Tap items to add to cart</div>
+        <div class="cat-filter" id="cat-filter"></div>
+        <div class="product-grid" id="product-grid"></div>
+      </div>
+      <div class="cart">
+        <div class="cart-title">🛒 Cart <span id="cart-count" style="font-size:12px;color:var(--text2);font-weight:400"></span></div>
+        <div id="cart-items"></div>
+        <div class="cart-total-row">
+          <div class="cart-total-label">Total</div>
+          <div class="cart-total-amount" id="cart-total">₱0.00</div>
+        </div>
+        <div class="sell-row">
+          <input type="text" id="sell-note" placeholder="Customer name / note (optional)">
+          <button class="btn-outline" onclick="clearCart()">✕ Clear</button>
+          <button class="btn-green" id="confirm-btn" onclick="confirmSale()" disabled style="opacity:0.5">✓ Confirm sale</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard" class="section">
+      <div class="metrics" id="metrics"></div>
+      <div id="low-alert"></div>
+      <div class="card">
+        <div class="card-title">📈 Last 7 days — sales vs expenses</div>
+        <div class="chart-wrap" id="chart"></div>
+        <div class="legend"><span><span class="dot" style="background:#5DCAA5"></span>Sales</span><span><span class="dot" style="background:#F0997B"></span>Expenses</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🕐 Recent transactions</div>
+        <div id="recent-list"></div>
+      </div>
+    </div>
+
+    <!-- SALES -->
+    <div id="tab-sales" class="section">
+      <div class="card">
+        <div class="card-title">📋 Sales history</div>
+        <div id="sales-list"></div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div id="tab-products" class="section">
+      <div class="modal-overlay" id="edit-modal">
+        <div class="modal">
+          <div class="modal-title">✏️ Edit product</div>
+          <div class="form-row-3">
+            <div class="fg"><label>Name</label><input type="text" id="edit-name"></div>
+            <div class="fg"><label>Price (₱)</label><input type="number" id="edit-price" min="0" step="0.01"></div>
+            <div class="fg"><label>Stock</label><input type="number" id="edit-stock" min="0"></div>
+          </div>
+          <div class="form-row">
+            <div class="fg"><label>Category</label><select id="edit-cat"><option>Beverages</option><option>Snacks</option><option>Canned goods</option><option>Personal care</option><option>Condiments</option><option>Others</option></select></div>
+            <div class="fg"><label>Low stock alert at</label><input type="number" id="edit-low" min="1"></div>
+          </div>
+          <div class="act">
+            <button class="btn-outline" onclick="closeEdit()">Cancel</button>
+            <button class="btn-green" onclick="saveEdit()">✓ Save changes</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">➕ Add new product</div>
+        <div class="form-row-3">
+          <div class="fg"><label>Product name</label><input type="text" id="prod-name" placeholder="e.g. Kopiko Coffee"></div>
+          <div class="fg"><label>Price (₱)</label><input type="number" id="prod-price" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="fg"><label>Stock (qty)</label><input type="number" id="prod-stock" placeholder="0" min="0"></div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>Category</label><select id="prod-cat"><option>Beverages</option><option>Snacks</option><option>Canned goods</option><option>Personal care</option><option>Condiments</option><option>Others</option></select></div>
+          <div class="fg"><label>Low stock alert at</label><input type="number" id="prod-low" placeholder="5" min="1"></div>
+        </div>
+        <button class="btn-green" onclick="saveProduct()">💾 Add product</button>
+      </div>
+      <div class="card">
+        <div class="card-title">📦 Product list</div>
+        <div class="search-row">
+          <input type="text" id="prod-search" placeholder="Search products..." oninput="renderProducts()">
+          <select id="prod-filter" onchange="renderProducts()" style="width:auto;font-size:13px">
+            <option value="">All categories</option>
+            <option>Beverages</option><option>Snacks</option><option>Canned goods</option>
+            <option>Personal care</option><option>Condiments</option><option>Others</option>
+          </select>
+        </div>
+        <div id="products-list"></div>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div id="tab-expenses" class="section">
+      <div class="card">
+        <div class="card-title">➕ Add expense</div>
+        <div class="form-row-3">
+          <div class="fg"><label>Description</label><input type="text" id="exp-desc" placeholder="e.g. Restock sardines"></div>
+          <div class="fg"><label>Amount (₱)</label><input type="number" id="exp-amount" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="fg"><label>Category</label><select id="exp-cat"><option>Restocking</option><option>Utilities</option><option>Supplies</option><option>Transport</option><option>Others</option></select></div>
+        </div>
+        <button class="btn-green" onclick="addExpense()">✓ Add expense</button>
+      </div>
+      <div class="card">
+        <div class="card-title">📋 Expense history</div>
+        <div id="expenses-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// AUTH
+// ============================================================
+let currentUser = null;
+
+function getUsers(){try{return JSON.parse(localStorage.getItem('tt_users')||'{}');}catch(e){return {};}}
+function saveUsers(u){localStorage.setItem('tt_users',JSON.stringify(u));}
+
+function showAuthTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((el,i)=>el.classList.toggle('active',['login','register'][i]===tab));
+  document.getElementById('form-login').classList.toggle('active',tab==='login');
+  document.getElementById('form-register').classList.toggle('active',tab==='register');
+  hideErr();
+}
+function showErr(msg){const el=document.getElementById('auth-err');el.textContent=msg;el.style.display='block';}
+function hideErr(){document.getElementById('auth-err').style.display='none';}
+
+function updateUsersHint(){
+  const names=Object.keys(getUsers());
+  document.getElementById('users-hint').textContent=names.length?'Registered users: '+names.join(', '):'No accounts yet — register first!';
+}
+
+function simpleHash(str){
+  let h=0x811c9dc5;
+  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=(h*0x01000193)>>>0;}
+  return h.toString(16);
+}
+
+function doRegister(){
+  const name=document.getElementById('reg-name').value.trim();
+  const user=document.getElementById('reg-user').value.trim().toLowerCase();
+  const pass=document.getElementById('reg-pass').value;
+  const pass2=document.getElementById('reg-pass2').value;
+  if(!name||!user||!pass)return showErr('Please fill in all fields.');
+  if(user.length<3)return showErr('Username must be at least 3 characters.');
+  if(pass.length<4)return showErr('Password must be at least 4 characters.');
+  if(pass!==pass2)return showErr('Passwords do not match.');
+  const users=getUsers();
+  if(users[user])return showErr('That username is already taken.');
+  users[user]={name,hash:simpleHash(pass)};
+  saveUsers(users);
+  ['reg-name','reg-user','reg-pass','reg-pass2'].forEach(id=>document.getElementById(id).value='');
+  showAuthTab('login');
+  document.getElementById('login-user').value=user;
+  updateUsersHint();
+  hideErr();
+  alert(`Account created for ${name}!\nYou can now sign in.`);
+}
+
+function doLogin(){
+  const user=document.getElementById('login-user').value.trim().toLowerCase();
+  const pass=document.getElementById('login-pass').value;
+  if(!user||!pass)return showErr('Please enter your username and password.');
+  const users=getUsers();
+  if(!users[user])return showErr('Username not found. Please register first.');
+  if(users[user].hash!==simpleHash(pass))return showErr('Incorrect password.');
+  currentUser={username:user,name:users[user].name};
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app-screen').style.display='block';
+  document.getElementById('topbar-user').textContent=users[user].name;
+  document.getElementById('login-pass').value='';
+  hideErr();
+  S=loadState();
+  render();
+}
+
+function doSignOut(){
+  if(!confirm('Sign out of TindaTracker?'))return;
+  currentUser=null;S=null;cart=[];activeCat='All';
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  updateUsersHint();
+}
+
+// ============================================================
+// APP STATE (per user — completely isolated)
+// ============================================================
+let editingId=null,activeCat='All',cart=[],S=null;
+
+function userKey(){return 'tt_data_'+currentUser.username;}
+
+function loadState(){
+  try{const s=localStorage.getItem(userKey());if(s)return JSON.parse(s);}catch(e){}
+  return {
+    products:[
+      {id:1,name:'Kopiko Coffee',price:7,stock:24,category:'Beverages',lowAt:5},
+      {id:2,name:'Boy Bawang',price:15,stock:4,category:'Snacks',lowAt:5},
+      {id:3,name:'Mang Tomas',price:25,stock:12,category:'Condiments',lowAt:3},
+      {id:4,name:'Piattos',price:20,stock:0,category:'Snacks',lowAt:3},
+      {id:5,name:'C2 Green Tea',price:22,stock:18,category:'Beverages',lowAt:5},
+      {id:6,name:'Lucky Me Pancit Canton',price:14,stock:30,category:'Canned goods',lowAt:5},
+      {id:7,name:'Safeguard Soap',price:45,stock:10,category:'Personal care',lowAt:3},
+    ],
+    sales:[],expenses:[],nextId:10
+  };
+}
+function saveState(){if(currentUser)try{localStorage.setItem(userKey(),JSON.stringify(S));}catch(e){}}
+
+const fmt=n=>'₱'+Number(n).toFixed(2);
+const fmtD=ts=>{const d=new Date(ts);return d.toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});};
+const pName=id=>{const p=S.products.find(x=>x.id==id);return p?p.name:'(removed)';};
+const cats=()=>['All',...new Set(S.products.map(p=>p.category))];
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function switchTab(t){
+  const names=['sell','dashboard','sales','products','expenses'];
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',names[i]===t));
+  document.querySelectorAll('.section').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  render();
+}
+function render(){
+  if(!S)return;
+  renderSellTab();renderMetrics();renderLowAlert();renderChart();
+  renderRecent();renderSalesList();renderProducts();renderExpensesList();
+}
+
+/* SELL */
+function renderSellTab(){
+  document.getElementById('cat-filter').innerHTML=cats().map(c=>`<button class="cat-pill ${activeCat===c?'active':''}" onclick="setActiveCat('${c}')">${c}</button>`).join('');
+  const prods=activeCat==='All'?S.products:S.products.filter(p=>p.category===activeCat);
+  document.getElementById('product-grid').innerHTML=prods.map(p=>{
+    const ci=cart.find(c=>c.id===p.id),qty=ci?ci.qty:0,out=p.stock===0;
+    return `<button class="prod-btn ${qty>0?'selected':''}" onclick="${out?'':('tapProduct('+p.id+')')}" ${out?'disabled':''}>
+      ${qty>0?`<div class="qty-badge">${qty}</div>`:''}
+      <div class="prod-btn-name">${esc(p.name)}</div>
+      <div class="prod-btn-price">${fmt(p.price)}</div>
+      <div class="prod-btn-stock">${out?'Out of stock':p.stock+' left'}</div>
+    </button>`;}).join('');
+  renderCart();
+}
+function setActiveCat(c){activeCat=c;renderSellTab();}
+function tapProduct(id){
+  const p=S.products.find(x=>x.id===id);if(!p||p.stock===0)return;
+  const ci=cart.find(c=>c.id===id);
+  if(ci){if(ci.qty>=p.stock)return;ci.qty++;}else cart.push({id:p.id,name:p.name,price:p.price,qty:1});
+  renderSellTab();
+}
+function changeQty(id,delta){
+  const ci=cart.find(c=>c.id===id);if(!ci)return;
+  const p=S.products.find(x=>x.id===id);
+  ci.qty+=delta;
+  if(ci.qty<=0)cart=cart.filter(c=>c.id!==id);else if(p&&ci.qty>p.stock)ci.qty=p.stock;
+  renderSellTab();
+}
+function removeFromCart(id){cart=cart.filter(c=>c.id!==id);renderSellTab();}
+function clearCart(){cart=[];document.getElementById('sell-note').value='';renderSellTab();}
+function renderCart(){
+  const total=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  document.getElementById('cart-count').textContent=cart.length?`(${cart.reduce((a,c)=>a+c.qty,0)} items)`:'';
+  document.getElementById('cart-items').innerHTML=cart.length?cart.map(c=>`
+    <div class="cart-item">
+      <div class="cart-name">${esc(c.name)}</div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="changeQty(${c.id},-1)">−</button>
+        <div class="qty-num">${c.qty}</div>
+        <button class="qty-btn" onclick="changeQty(${c.id},1)">+</button>
+      </div>
+      <div class="cart-subtotal">${fmt(c.price*c.qty)}</div>
+      <button class="cart-remove" onclick="removeFromCart(${c.id})">✕</button>
+    </div>`).join(''):`<div style="padding:1rem 0;font-size:13px;color:var(--text2);text-align:center">Tap any product above to add it here</div>`;
+  document.getElementById('cart-total').textContent=fmt(total);
+  const btn=document.getElementById('confirm-btn');
+  btn.disabled=cart.length===0;btn.style.opacity=cart.length===0?'0.5':'1';
+}
+function confirmSale(){
+  if(!cart.length)return;
+  for(const ci of cart){const p=S.products.find(x=>x.id===ci.id);if(!p||ci.qty>p.stock){alert(`Not enough stock for ${ci.name}.`);return;}}
+  const total=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  for(const ci of cart){const p=S.products.find(x=>x.id===ci.id);if(p)p.stock-=ci.qty;}
+  S.sales.push({id:S.nextId++,items:cart.map(c=>({prodId:c.id,qty:c.qty,price:c.price})),note:document.getElementById('sell-note').value,total,ts:Date.now()});
+  const names=cart.map(c=>c.name).join(', ');
+  cart=[];document.getElementById('sell-note').value='';
+  saveState();render();
+  alert(`Sale saved! Total: ${fmt(total)}\nItems: ${names}`);
+}
+
+/* DASHBOARD */
+function renderMetrics(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const ts=S.sales.filter(s=>new Date(s.ts)>=today).reduce((a,s)=>a+s.total,0);
+  const te=S.expenses.filter(e=>new Date(e.ts)>=today).reduce((a,e)=>a+e.amount,0);
+  const tot=S.sales.reduce((a,s)=>a+s.total,0);
+  const lc=S.products.filter(p=>p.stock>0&&p.stock<=p.lowAt).length;
+  const oc=S.products.filter(p=>p.stock===0).length;
+  document.getElementById('metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Today's Sales</div><div class="metric-value green">${fmt(ts)}</div></div>
+    <div class="metric"><div class="metric-label">Today's Expenses</div><div class="metric-value red">${fmt(te)}</div></div>
+    <div class="metric"><div class="metric-label">Net Today</div><div class="metric-value ${ts-te>=0?'green':'red'}">${fmt(ts-te)}</div></div>
+    <div class="metric"><div class="metric-label">Total Sales</div><div class="metric-value">${fmt(tot)}</div></div>
+    <div class="metric"><div class="metric-label">Low / Out of Stock</div><div class="metric-value red">${lc} / ${oc}</div></div>`;
+}
+function renderLowAlert(){
+  const low=S.products.filter(p=>p.stock<=p.lowAt);
+  document.getElementById('low-alert').innerHTML=low.length?`<div class="alert-box">⚠ <div>${low.length} item(s) need attention: ${low.map(p=>`<b>${esc(p.name)}</b> (${p.stock===0?'out of stock':p.stock+' left'})`).join(', ')}</div></div>`:'';
+}
+function renderChart(){
+  const cols=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);d.setHours(0,0,0,0);
+    const nx=new Date(d);nx.setDate(nx.getDate()+1);
+    cols.push({lbl:d.toLocaleDateString('en-PH',{weekday:'short'}),sv:S.sales.filter(s=>new Date(s.ts)>=d&&new Date(s.ts)<nx).reduce((a,s)=>a+s.total,0),ev:S.expenses.filter(e=>new Date(e.ts)>=d&&new Date(e.ts)<nx).reduce((a,e)=>a+e.amount,0)});
+  }
+  const mx=Math.max(...cols.map(c=>Math.max(c.sv,c.ev)),1);
+  document.getElementById('chart').innerHTML=cols.map(c=>`
+    <div class="chart-col">
+      <div style="font-size:10px;font-weight:500;color:var(--text);white-space:nowrap">${c.sv>0?fmt(c.sv):''}</div>
+      <div class="bar" style="height:${Math.round(c.sv/mx*90)}px;background:#5DCAA5"></div>
+      <div class="bar" style="height:${Math.round(c.ev/mx*90)}px;background:#F0997B"></div>
+      <div style="font-size:11px;color:var(--text2)">${c.lbl}</div>
+    </div>`).join('');
+}
+function renderRecent(){
+  const all=[...S.sales.map(s=>({ts:s.ts,desc:s.note||s.items.map(i=>pName(i.prodId)).join(', '),type:'sale',amount:s.total})),...S.expenses.map(e=>({ts:e.ts,desc:e.desc,type:'expense',amount:e.amount}))].sort((a,b)=>b.ts-a.ts).slice(0,6);
+  document.getElementById('recent-list').innerHTML=all.length?all.map(r=>`
+    <div class="history-item">
+      <div class="history-main">
+        <div class="history-top"><span class="badge ${r.type==='sale'?'b-sale':'b-exp'}">${r.type}</span><span style="font-size:13px;color:var(--text)">${esc(r.desc)||'—'}</span></div>
+        <div class="history-sub">${fmtD(r.ts)}</div>
+      </div>
+      <div class="history-amount ${r.type==='sale'?'green':'red'}">${r.type==='sale'?'+':'-'}${fmt(r.amount)}</div>
+    </div>`).join(''):`<div class="empty">No transactions yet</div>`;
+}
+function renderSalesList(){
+  const rows=[...S.sales].reverse();
+  document.getElementById('sales-list').innerHTML=rows.length?rows.map(s=>`
+    <div class="history-item">
+      <div class="history-main">
+        <div class="history-top"><span class="badge b-sale">Sale</span><span style="font-size:13px;font-weight:500;color:var(--text)">${esc(s.note)||'—'}</span></div>
+        <div class="history-sub" style="margin-bottom:4px">${fmtD(s.ts)}</div>
+        <div style="font-size:12px;color:var(--text2)">${s.items.map(i=>esc(pName(i.prodId))+' × '+i.qty+' = '+fmt((i.price||0)*i.qty)).join(' · ')}</div>
+      </div>
+      <div class="history-right">
+        <div class="history-amount green">+${fmt(s.total)}</div>
+        <button class="btn-del" onclick="deleteSale(${s.id})">🗑 Delete</button>
+      </div>
+    </div>`).join(''):`<div class="empty">No sales recorded yet</div>`;
+}
+function renderExpensesList(){
+  const rows=[...S.expenses].reverse();
+  document.getElementById('expenses-list').innerHTML=rows.length?rows.map(e=>`
+    <div class="history-item">
+      <div class="history-main">
+        <div class="history-top"><span class="badge b-low">${esc(e.category)}</span><span style="font-size:13px;font-weight:500;color:var(--text)">${esc(e.desc)}</span></div>
+        <div class="history-sub">${fmtD(e.ts)}</div>
+      </div>
+      <div class="history-right">
+        <div class="history-amount red">-${fmt(e.amount)}</div>
+        <button class="btn-del" onclick="deleteExpense(${e.id})">🗑 Delete</button>
+      </div>
+    </div>`).join(''):`<div class="empty">No expenses recorded yet</div>`;
+}
+function renderProducts(){
+  const q=(document.getElementById('prod-search')||{}).value||'';
+  const f=(document.getElementById('prod-filter')||{}).value||'';
+  let prods=S.products;
+  if(q)prods=prods.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()));
+  if(f)prods=prods.filter(p=>p.category===f);
+  document.getElementById('products-list').innerHTML=prods.length?prods.map(p=>`
+    <div class="history-item">
+      <div class="history-main">
+        <div class="history-top">
+          <span class="badge ${p.stock===0?'b-out':p.stock<=p.lowAt?'b-low':'b-ok'}">${p.stock===0?'Out of stock':p.stock<=p.lowAt?'Low stock':'OK'}</span>
+          <span style="font-size:13px;font-weight:500;color:var(--text)">${esc(p.name)}</span>
+        </div>
+        <div class="history-sub">${esc(p.category)} · ${fmt(p.price)} · ${p.stock} in stock</div>
+      </div>
+      <div class="history-right" style="flex-direction:row;gap:6px">
+        <button class="btn-edit" onclick="openEdit(${p.id})">✏ Edit</button>
+        <button class="btn-del" onclick="deleteProduct(${p.id})">🗑 Remove</button>
+      </div>
+    </div>`).join(''):`<div class="empty">No products found</div>`;
+}
+
+function saveProduct(){
+  const name=document.getElementById('prod-name').value.trim();
+  const price=parseFloat(document.getElementById('prod-price').value);
+  const stock=parseInt(document.getElementById('prod-stock').value);
+  const category=document.getElementById('prod-cat').value;
+  const lowAt=parseInt(document.getElementById('prod-low').value)||5;
+  if(!name||isNaN(price)||isNaN(stock)){alert('Please fill in name, price, and stock.');return;}
+  const ex=S.products.find(p=>p.name.toLowerCase()===name.toLowerCase());
+  if(ex){ex.price=price;ex.stock=stock;ex.category=category;ex.lowAt=lowAt;}
+  else S.products.push({id:S.nextId++,name,price,stock,category,lowAt});
+  ['prod-name','prod-price','prod-stock','prod-low'].forEach(id=>document.getElementById(id).value='');
+  saveState();render();
+}
+function openEdit(id){
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  editingId=id;
+  document.getElementById('edit-name').value=p.name;document.getElementById('edit-price').value=p.price;
+  document.getElementById('edit-stock').value=p.stock;document.getElementById('edit-cat').value=p.category;
+  document.getElementById('edit-low').value=p.lowAt;document.getElementById('edit-modal').classList.add('open');
+}
+function closeEdit(){document.getElementById('edit-modal').classList.remove('open');editingId=null;}
+function saveEdit(){
+  const p=S.products.find(x=>x.id===editingId);if(!p)return;
+  const name=document.getElementById('edit-name').value.trim();
+  const price=parseFloat(document.getElementById('edit-price').value);
+  const stock=parseInt(document.getElementById('edit-stock').value);
+  if(!name||isNaN(price)||isNaN(stock)){alert('Please fill in all fields.');return;}
+  p.name=name;p.price=price;p.stock=stock;
+  p.category=document.getElementById('edit-cat').value;
+  p.lowAt=parseInt(document.getElementById('edit-low').value)||5;
+  closeEdit();saveState();render();
+}
+function deleteProduct(id){
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  if(!confirm(`Remove "${p.name}"?`))return;
+  S.products=S.products.filter(x=>x.id!==id);cart=cart.filter(c=>c.id!==id);saveState();render();
+}
+function deleteSale(id){if(!confirm('Delete this sale record?'))return;S.sales=S.sales.filter(x=>x.id!==id);saveState();render();}
+function deleteExpense(id){if(!confirm('Delete this expense?'))return;S.expenses=S.expenses.filter(x=>x.id!==id);saveState();render();}
+function addExpense(){
+  const desc=document.getElementById('exp-desc').value.trim();
+  const amount=parseFloat(document.getElementById('exp-amount').value);
+  const category=document.getElementById('exp-cat').value;
+  if(!desc||isNaN(amount)||amount<=0){alert('Please enter a description and valid amount.');return;}
+  S.expenses.push({id:S.nextId++,desc,amount,category,ts:Date.now()});
+  document.getElementById('exp-desc').value='';document.getElementById('exp-amount').value='';
+  saveState();render();
+}
+
+function exportData(){
+  const lines=[],fmtD2=ts=>new Date(ts).toLocaleString('en-PH');
+  lines.push('=== TINDATRACKER EXPORT ===');
+  lines.push('User: '+currentUser.name+' ('+currentUser.username+')');
+  lines.push('Exported: '+new Date().toLocaleString('en-PH'),'');
+  lines.push('--- PRODUCTS ---','Name,Category,Price,Stock,Low Stock At');
+  S.products.forEach(p=>lines.push(`"${p.name}","${p.category}",${p.price},${p.stock},${p.lowAt}`));
+  lines.push('','--- SALES ---','Date,Items,Note,Total');
+  S.sales.forEach(s=>lines.push(`"${fmtD2(s.ts)}","${s.items.map(i=>pName(i.prodId)+' x'+i.qty).join('; ')}","${s.note||''}",${s.total}`));
+  lines.push('','--- EXPENSES ---','Date,Description,Category,Amount');
+  S.expenses.forEach(e=>lines.push(`"${fmtD2(e.ts)}","${e.desc}","${e.category}",${e.amount}`));
+  const totalSales=S.sales.reduce((a,s)=>a+s.total,0),totalExp=S.expenses.reduce((a,e)=>a+e.amount,0);
+  lines.push('','--- SUMMARY ---','Total Sales,'+totalSales.toFixed(2),'Total Expenses,'+totalExp.toFixed(2),'Net Profit,'+(totalSales-totalExp).toFixed(2));
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`tindatracker-${currentUser.username}.csv`;a.click();URL.revokeObjectURL(url);
+}
+
+// Enter key support
+document.getElementById('login-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+document.getElementById('reg-pass2').addEventListener('keydown',e=>{if(e.key==='Enter')doRegister();});
+
+updateUsersHint();
+</script>
+</body>
+</html>
